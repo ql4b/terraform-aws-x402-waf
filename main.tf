@@ -35,6 +35,7 @@ locals {
 }
 
 resource "aws_wafv2_web_acl" "this" {
+  #checkov:skip=CKV_AWS_192:Paywall-only web ACL; baseline protections (KnownBadInputs/Log4j) are not in scope for this module yet.
   name        = module.this.id
   description = "x402 paywall (AWS WAF AI traffic monetization), ${local.currency_mode} mode"
   scope       = "CLOUDFRONT"
