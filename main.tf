@@ -154,7 +154,7 @@ resource "aws_wafv2_web_acl" "this" {
         dynamic "label_match_statement" {
           for_each = rule.value.bot_label != null && rule.value.path_prefix == null ? [rule.value.bot_label] : []
           content {
-            scope = "LABEL"
+            scope = endswith(label_match_statement.value, ":") ? "NAMESPACE" : "LABEL"
             key   = label_match_statement.value
           }
         }
@@ -180,7 +180,7 @@ resource "aws_wafv2_web_acl" "this" {
             }
             statement {
               label_match_statement {
-                scope = "LABEL"
+                scope = endswith(and_statement.value.bot_label, ":") ? "NAMESPACE" : "LABEL"
                 key   = and_statement.value.bot_label
               }
             }

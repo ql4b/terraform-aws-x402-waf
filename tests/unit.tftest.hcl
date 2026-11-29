@@ -102,7 +102,7 @@ run "tiered_rules_render_actions_and_statements" {
       }
       other-bots = {
         priority  = 20
-        bot_label = "awswaf:managed:aws:bot-control:bot"
+        bot_label = "awswaf:managed:aws:bot-control:bot:"
       }
       free-docs = {
         priority    = 30
@@ -120,6 +120,16 @@ run "tiered_rules_render_actions_and_statements" {
   assert {
     condition     = one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "other-bots"]).action[0].monetize[0].price_multiplier == "1" && length(one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "other-bots"]).statement[0].label_match_statement) == 1
     error_message = "other-bots must be a label-only rule monetized at the base price."
+  }
+
+  assert {
+    condition     = one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "other-bots"]).statement[0].label_match_statement[0].scope == "NAMESPACE"
+    error_message = "A bot_label ending in ':' must match with NAMESPACE scope."
+  }
+
+  assert {
+    condition     = one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "ai-premium"]).statement[0].and_statement[0].statement[1].label_match_statement[0].scope == "LABEL"
+    error_message = "A bot_label ending in a label name must match with LABEL scope."
   }
 
   assert {
@@ -231,7 +241,7 @@ run "rejects_label_rule_without_bot_control" {
   variables {
     bot_control = { enabled = false }
     rules = {
-      a = { priority = 10, bot_label = "awswaf:managed:aws:bot-control:bot" }
+      a = { priority = 10, bot_label = "awswaf:managed:aws:bot-control:bot:" }
     }
   }
 

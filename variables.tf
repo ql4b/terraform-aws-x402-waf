@@ -77,8 +77,11 @@ variable "rules" {
     - `price_multiplier`: whole number 1-100 applied to the base price; only
       used by `monetize`.
     - `path_prefix`: match request paths starting with this (e.g. `/api/`).
-    - `bot_label`: match a Bot Control label key (e.g.
-      `awswaf:managed:aws:bot-control:bot`). Requires `bot_control.enabled`.
+    - `bot_label`: match a Bot Control label. A key ending in a label name
+      matches that label (`awswaf:managed:aws:bot-control:bot:category:ai`);
+      a key ending in `:` matches every label in that namespace
+      (`awswaf:managed:aws:bot-control:bot:` for any bot). Requires
+      `bot_control.enabled`.
 
     A rule needs `path_prefix`, `bot_label` or both (both must match).
 
@@ -124,7 +127,7 @@ variable "rules" {
 
   validation {
     condition     = alltrue([for k, r in var.rules : r.bot_label == null ? true : startswith(r.bot_label, "awswaf:")])
-    error_message = "bot_label must be a full AWS WAF label key starting with 'awswaf:' (e.g. awswaf:managed:aws:bot-control:bot)."
+    error_message = "bot_label must be a full AWS WAF label key starting with 'awswaf:' (e.g. awswaf:managed:aws:bot-control:bot:category:ai, or a namespace ending in ':')."
   }
 }
 

@@ -35,7 +35,7 @@ module "x402_waf" {
     other-bots-premium = {
       priority    = 20
       path_prefix = "/anything/premium/"
-      bot_label   = "awswaf:managed:aws:bot-control:bot"
+      bot_label   = "awswaf:managed:aws:bot-control:bot:" # namespace: any bot
     }
   }
 
