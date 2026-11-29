@@ -113,17 +113,17 @@ run "tiered_rules_render_actions_and_statements" {
   }
 
   assert {
-    condition     = length([for r in aws_wafv2_web_acl.this.rule : r if r.name == "ai-premium" && r.action[0].monetize[0].price_multiplier == "5" && length(r.statement[0].and_statement) == 1]) == 1
+    condition     = one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "ai-premium"]).action[0].monetize[0].price_multiplier == "5" && length(one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "ai-premium"]).statement[0].and_statement) == 1
     error_message = "ai-premium must monetize at multiplier 5 with an AND of path and label."
   }
 
   assert {
-    condition     = length([for r in aws_wafv2_web_acl.this.rule : r if r.name == "other-bots" && length(r.statement[0].label_match_statement) == 1 && r.action[0].monetize[0].price_multiplier == "1"]) == 1
+    condition     = one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "other-bots"]).action[0].monetize[0].price_multiplier == "1" && length(one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "other-bots"]).statement[0].label_match_statement) == 1
     error_message = "other-bots must be a label-only rule monetized at the base price."
   }
 
   assert {
-    condition     = length([for r in aws_wafv2_web_acl.this.rule : r if r.name == "free-docs" && length(r.action[0].allow) == 1 && length(r.statement[0].byte_match_statement) == 1]) == 1
+    condition     = length(one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "free-docs"]).action[0].allow) == 1 && length(one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "free-docs"]).statement[0].byte_match_statement) == 1
     error_message = "free-docs must be a path-only allow rule."
   }
 
