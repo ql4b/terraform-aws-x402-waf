@@ -237,3 +237,42 @@ run "rejects_label_rule_without_bot_control" {
 
   expect_failures = [aws_wafv2_web_acl.this]
 }
+
+# --- Logging ---
+
+run "logging_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_wafv2_web_acl_logging_configuration.this) == 0
+    error_message = "No logging configuration without log_destination_arn."
+  }
+}
+
+run "logging_redacts_payment_signature" {
+  command = plan
+
+  variables {
+    log_destination_arn = "arn:aws:logs:us-east-1:123456789012:log-group:aws-waf-logs-paywall"
+  }
+
+  assert {
+    condition     = length(aws_wafv2_web_acl_logging_configuration.this) == 1
+    error_message = "Logging configuration must be created when log_destination_arn is set."
+  }
+
+  assert {
+    condition     = contains([for f in aws_wafv2_web_acl_logging_configuration.this[0].redacted_fields : f.single_header[0].name], "payment-signature")
+    error_message = "payment-signature must be redacted from WAF logs."
+  }
+}
+
+run "rejects_log_destination_without_prefix" {
+  command = plan
+
+  variables {
+    log_destination_arn = "arn:aws:logs:us-east-1:123456789012:log-group:paywall"
+  }
+
+  expect_failures = [var.log_destination_arn]
+}

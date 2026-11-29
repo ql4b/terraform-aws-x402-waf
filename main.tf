@@ -210,3 +210,24 @@ resource "aws_wafv2_web_acl" "this" {
 
   depends_on = [terraform_data.region_guard]
 }
+
+# ---------------------------------------------------------------------------
+# Optional logging
+# ---------------------------------------------------------------------------
+
+resource "aws_wafv2_web_acl_logging_configuration" "this" {
+  count = var.log_destination_arn != null ? 1 : 0
+
+  resource_arn            = aws_wafv2_web_acl.this.arn
+  log_destination_configs = [var.log_destination_arn]
+
+  # payment-signature carries a signed payment authorization; never log it.
+  dynamic "redacted_fields" {
+    for_each = ["payment-signature", "authorization", "cookie"]
+    content {
+      single_header {
+        name = redacted_fields.value
+      }
+    }
+  }
+}

@@ -158,3 +158,25 @@ variable "default_action" {
     error_message = "default_action must be allow or block."
   }
 }
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+
+variable "log_destination_arn" {
+  type        = string
+  default     = null
+  description = <<-EOT
+    ARN of a WAF log destination: a CloudWatch Logs log group whose name starts
+    with `aws-waf-logs-`, an S3 bucket whose name starts with `aws-waf-logs-`,
+    or a Firehose stream whose name starts with `aws-waf-logs-`. Logs are how
+    you see which Bot Control labels your traffic actually carries before
+    pricing on them. The `payment-signature`, `authorization` and `cookie`
+    headers are always redacted. Leave null to disable logging.
+  EOT
+
+  validation {
+    condition     = var.log_destination_arn == null || can(regex("^arn:aws[a-z-]*:(logs|s3|firehose):.*aws-waf-logs-", var.log_destination_arn))
+    error_message = "log_destination_arn must be a CloudWatch Logs, S3 or Firehose ARN whose resource name starts with 'aws-waf-logs-'."
+  }
+}

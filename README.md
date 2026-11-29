@@ -68,7 +68,8 @@ resource "aws_cloudfront_distribution" "this" {
 - **Pricing.** One base `price` per network (minimum `0.001` USDC), scaled per rule by `price_multiplier` (1-100). Bot Control is billed separately from WAF base pricing.
 - **Latency.** AWS documents several extra seconds on requests that complete a payment.
 - **Facilitator is fixed.** Settlement runs through the Coinbase CDP x402 facilitator operated by AWS WAF.
-- **Not covered.** Connected-account (Stripe) settlement is not exposed by the provider schema this module targets. WAF logging and a CloudFront distribution are out of scope.
+- **Not covered.** Connected-account (Stripe) settlement is not exposed by the provider schema this module targets. The CloudFront distribution and the log destination itself are yours to create.
+- **Logging is opt-in.** Set `log_destination_arn` to see which Bot Control labels your traffic carries before you price on them. `payment-signature`, `authorization` and `cookie` are always redacted.
 
 ## Choosing between the two
 
@@ -109,6 +110,7 @@ Cover each path with one of them, not both. A request paid at WAF would reach th
 | Name | Type |
 | ---- | ---- |
 | [aws_wafv2_web_acl.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl) | resource |
+| [aws_wafv2_web_acl_logging_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl_logging_configuration) | resource |
 | [terraform_data.region_guard](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 | [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
 
@@ -131,6 +133,7 @@ Cover each path with one of them, not both. A request paid at WAF would reach th
 | <a name="input_label_order"></a> [label\_order](#input\_label\_order) | The order in which the labels (ID elements) appear in the `id`.<br/>Defaults to ["namespace", "environment", "stage", "name", "attributes"].<br/>You can omit any of the 6 labels ("tenant" is the 6th), but at least one must be present. | `list(string)` | `null` | no |
 | <a name="input_label_value_case"></a> [label\_value\_case](#input\_label\_value\_case) | Controls the letter case of ID elements (labels) as included in `id`,<br/>set as tag values, and output by this module individually.<br/>Does not affect values of tags passed in via the `tags` input.<br/>Possible values: `lower`, `title`, `upper` and `none` (no transformation).<br/>Set this to `title` and set `delimiter` to `""` to yield Pascal Case IDs.<br/>Default value: `lower`. | `string` | `null` | no |
 | <a name="input_labels_as_tags"></a> [labels\_as\_tags](#input\_labels\_as\_tags) | Set of labels (ID elements) to include as tags in the `tags` output.<br/>Default is to include all labels.<br/>Tags with empty values will not be included in the `tags` output.<br/>Set to `[]` to suppress all generated tags.<br/>**Notes:**<br/>  The value of the `name` tag, if included, will be the `id`, not the `name`.<br/>  Unlike other `null-label` inputs, the initial setting of `labels_as_tags` cannot be<br/>  changed in later chained modules. Attempts to change it will be silently ignored. | `set(string)` | <pre>[<br/>  "default"<br/>]</pre> | no |
+| <a name="input_log_destination_arn"></a> [log\_destination\_arn](#input\_log\_destination\_arn) | ARN of a WAF log destination: a CloudWatch Logs log group whose name starts<br/>with `aws-waf-logs-`, an S3 bucket whose name starts with `aws-waf-logs-`,<br/>or a Firehose stream whose name starts with `aws-waf-logs-`. Logs are how<br/>you see which Bot Control labels your traffic actually carries before<br/>pricing on them. The `payment-signature`, `authorization` and `cookie`<br/>headers are always redacted. Leave null to disable logging. | `string` | `null` | no |
 | <a name="input_name"></a> [name](#input\_name) | ID element. Usually the component or solution name, e.g. 'app' or 'jenkins'.<br/>This is the only ID element not also included as a `tag`.<br/>The "name" tag is set to the full `id` string. There is no tag with the value of the `name` input. | `string` | `null` | no |
 | <a name="input_namespace"></a> [namespace](#input\_namespace) | ID element. Usually an abbreviation of your organization name, e.g. 'eg' or 'cp', to help ensure generated IDs are globally unique | `string` | `null` | no |
 | <a name="input_regex_replace_chars"></a> [regex\_replace\_chars](#input\_regex\_replace\_chars) | Terraform regular expression (regex) string.<br/>Characters matching the regex will be removed from the ID elements.<br/>If not set, `"/[^a-zA-Z0-9-]/"` is used to remove all characters other than hyphens, letters and digits. | `string` | `null` | no |
