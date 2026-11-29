@@ -66,8 +66,18 @@ run "bot_control_is_first_and_count_only" {
   }
 
   assert {
-    condition     = length([for r in aws_wafv2_web_acl.this.rule : r if r.name == "bot-control" && length(r.override_action[0].count) == 1]) == 1
-    error_message = "Bot Control must run in Count mode (labels only)."
+    condition     = length(one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "bot-control"]).override_action[0].none) == 1
+    error_message = "Bot Control group override must be none; Count is applied per rule."
+  }
+
+  assert {
+    condition     = length(one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "bot-control"]).statement[0].managed_rule_group_statement[0].rule_action_override) == 37
+    error_message = "Every Bot Control rule (37) must be overridden."
+  }
+
+  assert {
+    condition     = alltrue([for o in one([for r in aws_wafv2_web_acl.this.rule : r if r.name == "bot-control"]).statement[0].managed_rule_group_statement[0].rule_action_override : length(o.action_to_use[0].count) == 1])
+    error_message = "Every Bot Control rule override must be Count (labels only)."
   }
 }
 

@@ -32,6 +32,28 @@ locals {
   currency_mode = contains(local.test_chains, var.payment_networks[0].chain) ? "TEST" : "REAL"
 
   uses_labels = anytrue([for k, r in var.rules : r.bot_label != null])
+
+  # Every rule in AWSManagedRulesBotControlRuleSet (DescribeManagedRuleGroup,
+  # default version Version_2.1, 2026-11-29), each overridden to Count. TGT_*
+  # rules only run at TARGETED inspection; listing them keeps a level switch
+  # from reintroducing Block/CAPTCHA/Challenge. A rule AWS adds later is not
+  # covered until added here.
+  bot_control_rules = [
+    "CategoryAdvertising", "CategoryArchiver", "CategoryContentFetcher",
+    "CategoryEmailClient", "CategoryHttpLibrary", "CategoryLinkChecker",
+    "CategoryMiscellaneous", "CategoryMonitoring", "CategoryScrapingFramework",
+    "CategorySearchEngine", "CategorySecurity", "CategorySeo",
+    "CategorySocialMedia", "CategoryAI",
+    "SignalAutomatedBrowser", "SignalKnownBotDataCenter", "SignalNonBrowserUserAgent",
+    "TGT_VolumetricIpTokenAbsent", "TGT_TokenAbsent", "TGT_VolumetricSession",
+    "TGT_VolumetricSessionMaximum", "TGT_SignalAutomatedBrowser",
+    "TGT_SignalBrowserAutomationExtension", "TGT_SignalBrowserInconsistency",
+    "TGT_ML_CoordinatedActivityLow", "TGT_ML_CoordinatedActivityMedium",
+    "TGT_ML_CoordinatedActivityHigh",
+    "TGT_TokenReuseIpLow", "TGT_TokenReuseIpMedium", "TGT_TokenReuseIpHigh", "TGT_TokenReuseIp",
+    "TGT_TokenReuseCountryLow", "TGT_TokenReuseCountryMedium", "TGT_TokenReuseCountryHigh",
+    "TGT_TokenReuseAsnLow", "TGT_TokenReuseAsnMedium", "TGT_TokenReuseAsnHigh",
+  ]
 }
 
 resource "aws_wafv2_web_acl" "this" {
@@ -72,8 +94,13 @@ resource "aws_wafv2_web_acl" "this" {
     }
   }
 
-  # Bot Control runs first, in Count mode, so it only labels requests. The
-  # rules below price or admit traffic by those labels.
+  # Bot Control runs first and only labels requests. Every rule in the group is
+  # overridden to Count (rule_action_override) and the group itself is left as
+  # `none`. A group-level `override_action { count {} }` would only rewrite the
+  # group's result: inside the group each rule keeps its own action (Block for
+  # Category*/Signal*), so evaluation stops at the first match and later rules
+  # never add their labels. The rules below price or admit traffic by those
+  # labels.
   dynamic "rule" {
     for_each = var.bot_control.enabled ? [var.bot_control] : []
     content {
@@ -81,7 +108,7 @@ resource "aws_wafv2_web_acl" "this" {
       priority = 0
 
       override_action {
-        count {}
+        none {}
       }
 
       statement {
@@ -92,6 +119,16 @@ resource "aws_wafv2_web_acl" "this" {
           managed_rule_group_configs {
             aws_managed_rules_bot_control_rule_set {
               inspection_level = rule.value.inspection_level
+            }
+          }
+
+          dynamic "rule_action_override" {
+            for_each = local.bot_control_rules
+            content {
+              name = rule_action_override.value
+              action_to_use {
+                count {}
+              }
             }
           }
         }

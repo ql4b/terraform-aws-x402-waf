@@ -11,7 +11,7 @@ covers what a change must not break, and how to check it.
 - **One currency mode, derived.** `local.currency_mode` comes from the chains;
   `var.payment_networks` rejects mixing test and real chains. Never add a
   separate `currency_mode` input that can disagree with the chains.
-- **Bot Control is priority 0, Count only.** It labels; it must not block.
+- **Bot Control is priority 0, Count only, per rule.** Group `override_action` is `none` and every rule has a `rule_action_override` to Count (`local.bot_control_rules`). A group-level Count would stop at the first Block rule inside the group and lose later labels. When AWS adds rules to the group, add them to the list.
   User rules start at priority 1.
 - **Labels are not validated against a list.** Only well-formedness (`awswaf:`
   prefix). Do not hardcode label names in module logic; the examples use only

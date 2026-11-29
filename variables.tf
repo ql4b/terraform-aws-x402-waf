@@ -138,7 +138,7 @@ variable "bot_control" {
   })
   default     = {}
   description = <<-EOT
-    AWS Managed Rules Bot Control, added at priority 0 in Count mode so it
+    AWS Managed Rules Bot Control, added at priority 0 with every rule set to Count so it
     only applies labels that `rules[*].bot_label` can match. `inspection_level`
     is `COMMON` or `TARGETED`. Bot Control is billed separately from WAF base
     pricing; see https://aws.amazon.com/waf/pricing/. Set `enabled = false`
